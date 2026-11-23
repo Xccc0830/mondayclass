@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { validateAuthCredentials } from "@/lib/domain/auth-validation";
 import {
   createSupabaseServerClient,
   isSupabaseConfigured,
@@ -46,8 +47,13 @@ export async function signIn(formData: FormData): Promise<void> {
 
   const email = readCredential(formData, "email");
   const password = readCredential(formData, "password");
-  if (!email || !password) {
-    redirect("/login?message=missing");
+  const credentialError = validateAuthCredentials(email, password);
+  if (credentialError) {
+    redirect(
+      credentialError === "missing"
+        ? "/login?message=missing"
+        : "/login?message=sign-in-failed",
+    );
   }
 
   const supabase = await createSupabaseServerClient();
@@ -90,7 +96,8 @@ export async function signUp(formData: FormData): Promise<void> {
 
   const email = readCredential(formData, "email");
   const password = readCredential(formData, "password");
-  if (!email || !password || password.length < 8) {
+  const credentialError = validateAuthCredentials(email, password);
+  if (credentialError) {
     redirect("/login?message=invalid-sign-up");
   }
   const siteUrl = await resolveSiteUrl();
