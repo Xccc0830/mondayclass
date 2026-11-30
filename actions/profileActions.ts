@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { upsertHealthProfile } from "@/lib/repositories/health-profile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { resolveStudentContext } from "@/lib/supabase/student-auth";
 import { validateProfileForm } from "@/lib/domain/profile-validation";
 import type { ProfileActionState } from "@/types/profile-action";
 import type { ProfileFormValues } from "@/types/profile";
@@ -50,12 +52,9 @@ export async function saveHealthProfile(
   }
 
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  const authResult = await resolveStudentContext(supabase);
 
-  if (userError || !user) {
+  if (authResult.status === "unauthenticated") {
     return {
       success: false,
       message: "登入狀態已失效，請重新登入後再儲存。",
@@ -63,14 +62,11 @@ export async function saveHealthProfile(
     };
   }
 
-  const { data: accountProfile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (profileError) {
-    console.error("無法讀取帳號權限：", profileError);
+  if (
+    authResult.status === "error" ||
+    authResult.status === "schema_unavailable"
+  ) {
+    console.error("無法讀取帳號權限：", authResult.error);
     return {
       success: false,
       message: "無法驗證帳號權限，請稍後再試。",
@@ -78,7 +74,7 @@ export async function saveHealthProfile(
     };
   }
 
-  if (accountProfile && accountProfile.role !== "student") {
+  if (authResult.status === "forbidden") {
     return {
       success: false,
       message: "目前帳號沒有學員權限，無法儲存健康檔案。",
@@ -86,30 +82,14 @@ export async function saveHealthProfile(
     };
   }
 
-  const profile = validation.value;
-  const { error } = await supabase.from("health_profiles").upsert(
-    {
-      user_id: user.id,
-      height_cm: profile.heightCm,
-      weight_kg: profile.weightKg,
-      body_fat_percent: profile.bodyFatPercent,
-      age: profile.age,
-      sex: profile.sex,
-      activity_level: profile.activityLevel,
-      fitness_goal: profile.fitnessGoal,
-      preferred_exercise_type: profile.preferredExerciseType,
-      dietary_restrictions: profile.dietaryRestrictions,
-      dietary_other: profile.dietaryOther,
-      daily_calorie_target: profile.dailyCalorieTarget,
-      daily_carbohydrate_target: profile.dailyCarbohydrateTarget,
-      daily_protein_target: profile.dailyProteinTarget,
-      daily_fat_target: profile.dailyFatTarget,
-    },
-    { onConflict: "user_id" },
+  const upsertResult = await upsertHealthProfile(
+    supabase,
+    authResult.userId,
+    validation.value,
   );
 
-  if (error) {
-    console.error("健康檔案儲存失敗：", error);
+  if (upsertResult.status === "error") {
+    console.error("健康檔案儲存失敗：", upsertResult.error);
     return {
       success: false,
       message: "健康檔案儲存失敗，請稍後再試。",

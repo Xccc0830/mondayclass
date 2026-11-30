@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
-import { isProfileSchemaUnavailable } from "@/lib/supabase/schema-status";
+import { findHealthProfileByUserId } from "@/lib/repositories/health-profile";
 import {
   createSupabaseServerClient,
   isLocalDemoAllowed,
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
+import { resolveStudentContext } from "@/lib/supabase/student-auth";
 import type { HealthProfile } from "@/types/profile";
 
 export const dynamic = "force-dynamic";
@@ -93,22 +94,13 @@ export default async function ProfilePage() {
   }
 
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
+  const authResult = await resolveStudentContext(supabase);
 
-  if (userError || !user) {
+  if (authResult.status === "unauthenticated") {
     redirect("/login?message=sign-in-required");
   }
 
-  const { data: accountProfile, error: accountError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (accountError && isProfileSchemaUnavailable(accountError)) {
+  if (authResult.status === "schema_unavailable") {
     return isLocalDemoAllowed() ? (
       <ProfileScreen initialProfile={null} demoMode />
     ) : (
@@ -116,12 +108,12 @@ export default async function ProfilePage() {
     );
   }
 
-  if (accountError) {
-    console.error("無法驗證學員身分：", accountError);
+  if (authResult.status === "error") {
+    console.error("無法驗證學員身分：", authResult.error);
     return <DatabaseErrorNotice />;
   }
 
-  if (accountProfile && accountProfile.role !== "student") {
+  if (authResult.status === "forbidden") {
     return (
       <section
         className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
@@ -133,13 +125,12 @@ export default async function ProfilePage() {
     );
   }
 
-  const { data, error } = await supabase
-    .from("health_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const profileResult = await findHealthProfileByUserId(
+    supabase,
+    authResult.userId,
+  );
 
-  if (error && isProfileSchemaUnavailable(error)) {
+  if (profileResult.status === "schema_unavailable") {
     return isLocalDemoAllowed() ? (
       <ProfileScreen initialProfile={null} demoMode />
     ) : (
@@ -147,39 +138,10 @@ export default async function ProfilePage() {
     );
   }
 
-  if (error) {
-    console.error("健康檔案讀取失敗：", error);
+  if (profileResult.status === "error") {
+    console.error("健康檔案讀取失敗：", profileResult.error);
     return <DatabaseErrorNotice />;
   }
 
-  const profile: HealthProfile | null = data
-    ? {
-        heightCm: Number(data.height_cm),
-        weightKg: Number(data.weight_kg),
-        bodyFatPercent: Number(data.body_fat_percent),
-        age: Number(data.age),
-        sex: data.sex,
-        activityLevel: data.activity_level,
-        fitnessGoal: data.fitness_goal,
-        preferredExerciseType: data.preferred_exercise_type,
-        dietaryRestrictions: data.dietary_restrictions,
-        dietaryOther: data.dietary_other,
-        dailyCalorieTarget:
-          data.daily_calorie_target === null
-            ? null
-            : Number(data.daily_calorie_target),
-        dailyCarbohydrateTarget:
-          data.daily_carbohydrate_target === null
-            ? null
-            : Number(data.daily_carbohydrate_target),
-        dailyProteinTarget:
-          data.daily_protein_target === null
-            ? null
-            : Number(data.daily_protein_target),
-        dailyFatTarget:
-          data.daily_fat_target === null ? null : Number(data.daily_fat_target),
-      }
-    : null;
-
-  return <ProfileScreen initialProfile={profile} demoMode={false} />;
+  return <ProfileScreen initialProfile={profileResult.profile} demoMode={false} />;
 }
