@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { signOut } from "@/actions/authActions";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
 import { isProfileSchemaUnavailable } from "@/lib/supabase/schema-status";
 import {
@@ -26,9 +26,14 @@ function ConfigurationNotice() {
 interface ProfileScreenProps {
   initialProfile: HealthProfile | null;
   demoMode: boolean;
+  userEmail?: string | null;
 }
 
-function ProfileScreen({ initialProfile, demoMode }: ProfileScreenProps) {
+function ProfileScreen({
+  initialProfile,
+  demoMode,
+  userEmail,
+}: ProfileScreenProps) {
   return (
     <div>
       {demoMode ? (
@@ -56,12 +61,19 @@ function ProfileScreen({ initialProfile, demoMode }: ProfileScreenProps) {
           </p>
         </div>
         {!demoMode ? (
-          <Link
-            href="/login"
-            className="text-sm font-medium text-brand underline underline-offset-4"
-          >
-            帳號登入
-          </Link>
+          <div className="flex items-center gap-3">
+            {userEmail ? (
+              <span className="text-sm text-muted">{userEmail}</span>
+            ) : null}
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-slate-50"
+              >
+                登出
+              </button>
+            </form>
+          </div>
         ) : null}
       </header>
       <HealthProfileForm initialProfile={initialProfile} demoMode={demoMode} />
@@ -181,5 +193,11 @@ export default async function ProfilePage() {
       }
     : null;
 
-  return <ProfileScreen initialProfile={profile} demoMode={false} />;
+  return (
+    <ProfileScreen
+      initialProfile={profile}
+      demoMode={false}
+      userEmail={user.email}
+    />
+  );
 }

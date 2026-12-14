@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {
     return NextResponse.redirect(
-      new URL("/login?message=sign-up-failed", request.url),
+      new URL("/login?message=auth-failed", request.url),
     );
   }
 
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     return NextResponse.redirect(
-      new URL("/login?message=sign-up-failed", request.url),
+      new URL("/login?message=auth-failed", request.url),
     );
   }
 
