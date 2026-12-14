@@ -29,3 +29,10 @@ npm run build
 E2E 測試會以開發模式啟動專用測試頁，不需要 Supabase 帳號；正式環境不提供該測試頁。健康檔案的讀寫仍須 Supabase 設定及已套用資料庫遷移。
 
 本機開發環境尚未設定 Supabase，或 Supabase 的帳號／健康檔案資料表尚未建立時，健康檔案頁會切換至本機展示模式，並使用目前分頁的 `sessionStorage` 暫存。關閉分頁即清除；資料不會同步至 Supabase，請勿在此模式輸入真實敏感資料。資料表存在但發生權限或其他資料庫錯誤時不會降級，以免隱藏正式讀寫問題。
+
+## 同儕檢核與專案文件
+
+- [使用者故事與 Given-When-Then 驗收條件 (`USERSTORY.md`)](./USERSTORY.md)
+- [系統架構與工程規範 (`ARCHITECTURE.md`)](./ARCHITECTURE.md)
+- [五人分工成果與四關同儕檢核報告 (`docs/PEER_REVIEW_REPORT.md`)](./docs/PEER_REVIEW_REPORT.md)
+

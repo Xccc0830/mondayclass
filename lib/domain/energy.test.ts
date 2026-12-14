@@ -23,7 +23,7 @@ describe("calculateBmr", () => {
     expect(calculateBmr({ ...validInput, sex: "female" })).toBe(1483);
   });
 
-  it("接受身高、體重與年齡的有效端點", () => {
+  it("接受身高、體重與年齡的有效端點並回傳精確四捨五入值", () => {
     expect(
       calculateBmr({
         ...validInput,
@@ -31,7 +31,7 @@ describe("calculateBmr", () => {
         weightKg: 20,
         age: 13,
       }),
-    ).not.toBeNull();
+    ).toBe(453);
     expect(
       calculateBmr({
         ...validInput,
@@ -39,7 +39,7 @@ describe("calculateBmr", () => {
         weightKg: 300,
         age: 120,
       }),
-    ).not.toBeNull();
+    ).toBe(3968);
   });
 
   it.each([
@@ -82,7 +82,7 @@ describe("calculateTdee", () => {
     }
   });
 
-  it("接受所有生理資料的有效端點", () => {
+  it("接受所有生理資料的有效端點並回傳精確 BMR 與 TDEE", () => {
     expect(
       calculateTdee({
         ...validInput,
@@ -90,8 +90,11 @@ describe("calculateTdee", () => {
         weightKg: 20,
         age: 13,
         activityLevel: "sedentary",
-      }).success,
-    ).toBe(true);
+      }),
+    ).toEqual({
+      success: true,
+      value: { bmr: 453, tdee: 543 },
+    });
     expect(
       calculateTdee({
         ...validInput,
@@ -99,8 +102,11 @@ describe("calculateTdee", () => {
         weightKg: 300,
         age: 120,
         activityLevel: "very_high",
-      }).success,
-    ).toBe(true);
+      }),
+    ).toEqual({
+      success: true,
+      value: { bmr: 3968, tdee: 7538 },
+    });
   });
 
   it.each([
