@@ -8,7 +8,10 @@ test("未設定 Supabase 時登入頁會顯示設定提示並停用帳號操作"
   await expect(
     page.getByText("尚未設定 Supabase，請依 .env.example 設定專案環境變數。"),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "登入" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "登入", exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "使用 Google 帳號登入" }),
+  ).toBeDisabled();
   await expect(page.getByRole("button", { name: "註冊" })).toBeDisabled();
 });
 
