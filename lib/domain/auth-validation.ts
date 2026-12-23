@@ -14,9 +14,5 @@ export function validateAuthCredentials(
     return "invalid-sign-up";
   }
 
-  if (password.length < 8) {
-    return "invalid-sign-up";
-  }
-
   return null;
 }

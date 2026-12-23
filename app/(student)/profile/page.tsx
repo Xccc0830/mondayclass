@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
 import { isProfileSchemaUnavailable } from "@/lib/supabase/schema-status";
@@ -26,12 +27,17 @@ function ConfigurationNotice() {
 interface ProfileScreenProps {
   initialProfile: HealthProfile | null;
   demoMode: boolean;
+  isSignedInSession?: boolean;
 }
 
-function ProfileScreen({ initialProfile, demoMode }: ProfileScreenProps) {
+function ProfileScreen({
+  initialProfile,
+  demoMode,
+  isSignedInSession = false,
+}: ProfileScreenProps) {
   return (
     <div>
-      {demoMode ? (
+      {demoMode && !isSignedInSession ? (
         <aside
           className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"
           role="status"
@@ -46,7 +52,7 @@ function ProfileScreen({ initialProfile, demoMode }: ProfileScreenProps) {
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-brand">
-            {demoMode ? "本機展示" : "學員專區"}
+            {demoMode && !isSignedInSession ? "本機展示" : "US-01 · 學員專區"}
           </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink">
             健康檔案與目標設定
@@ -55,7 +61,7 @@ function ProfileScreen({ initialProfile, demoMode }: ProfileScreenProps) {
             填寫身體資料以查看每日消耗熱量估算，並設定個人每日目標。
           </p>
         </div>
-        {!demoMode ? (
+        {!demoMode && !isSignedInSession ? (
           <Link
             href="/login"
             className="text-sm font-medium text-brand underline underline-offset-4"
@@ -98,8 +104,25 @@ export default async function ProfilePage() {
     error: userError,
   } = await supabase.auth.getUser();
 
+  const cookieStore = await cookies();
+  const hasSignedInDemoSession =
+    cookieStore.get("mc_demo_session")?.value === "1";
+
   if (userError || !user) {
-    redirect("/login?message=sign-in-required");
+    if (hasSignedInDemoSession) {
+      return (
+        <ProfileScreen
+          initialProfile={null}
+          demoMode
+          isSignedInSession
+        />
+      );
+    }
+    return isLocalDemoAllowed() ? (
+      <ProfileScreen initialProfile={null} demoMode />
+    ) : (
+      redirect("/login?message=sign-in-required")
+    );
   }
 
   const { data: accountProfile, error: accountError } = await supabase

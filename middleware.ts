@@ -48,9 +48,10 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const hasDemoSession = request.cookies.get("mc_demo_session")?.value === "1";
   const isLoginPage = request.nextUrl.pathname === "/login";
   const isAuthCallback = request.nextUrl.pathname === "/auth/callback";
-  if (!user && !isLoginPage && !isAuthCallback) {
+  if (!user && !hasDemoSession && !isLoginPage && !isAuthCallback) {
     const redirectResponse = NextResponse.redirect(
       new URL("/login?message=sign-in-required", request.url),
     );

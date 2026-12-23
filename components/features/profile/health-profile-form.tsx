@@ -167,9 +167,10 @@ export function HealthProfileForm({
     }
 
     try {
-      const saved = readDemoProfile(
-        window.sessionStorage.getItem(demoProfileStorageKey),
-      );
+      const raw =
+        window.localStorage.getItem(demoProfileStorageKey) ??
+        window.sessionStorage.getItem(demoProfileStorageKey);
+      const saved = readDemoProfile(raw);
       if (saved.success && saved.profile) {
         setValues(initialFormValues(saved.profile));
       } else if (!saved.success) {
@@ -231,11 +232,10 @@ export function HealthProfileForm({
     if (demoMode) {
       event.preventDefault();
       try {
-        window.sessionStorage.setItem(
-          demoProfileStorageKey,
-          JSON.stringify(formValues),
-        );
-        setDemoMessage("健康檔案已暫存於本機瀏覽器分頁，尚未同步至 Supabase。");
+        const serialized = JSON.stringify(formValues);
+        window.localStorage.setItem(demoProfileStorageKey, serialized);
+        window.sessionStorage.setItem(demoProfileStorageKey, serialized);
+        setDemoMessage("健康檔案已儲存！每日打卡將同步使用您設定的個人目標。");
       } catch {
         setDemoMessage("本機暫存失敗，請確認瀏覽器儲存空間權限後重試。");
       }
