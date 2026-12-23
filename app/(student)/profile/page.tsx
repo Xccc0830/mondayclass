@@ -28,12 +28,16 @@ interface ProfileScreenProps {
   initialProfile: HealthProfile | null;
   demoMode: boolean;
   userEmail?: string | null;
+  displayName?: string | null;
+  isGoogleLinked?: boolean;
 }
 
 function ProfileScreen({
   initialProfile,
   demoMode,
   userEmail,
+  displayName,
+  isGoogleLinked = false,
 }: ProfileScreenProps) {
   return (
     <div>
@@ -62,10 +66,24 @@ function ProfileScreen({
           </p>
         </div>
         {!demoMode ? (
-          <div className="flex items-center gap-3">
-            {userEmail ? (
-              <span className="text-sm text-muted">{userEmail}</span>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="text-right">
+              <div className="flex items-center justify-end gap-2">
+                {displayName ? (
+                  <span className="text-sm font-semibold text-ink">
+                    {displayName}
+                  </span>
+                ) : null}
+                {isGoogleLinked ? (
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-ink">
+                    Google 帳號
+                  </span>
+                ) : null}
+              </div>
+              {userEmail ? (
+                <p className="text-sm text-muted">{userEmail}</p>
+              ) : null}
+            </div>
             <form action={signOut}>
               <button
                 type="submit"
@@ -160,6 +178,8 @@ export default async function ProfilePage() {
       initialProfile={profileResult.profile}
       demoMode={false}
       userEmail={authResult.userEmail}
+      displayName={authResult.displayName}
+      isGoogleLinked={authResult.isGoogleLinked}
     />
   );
 }
