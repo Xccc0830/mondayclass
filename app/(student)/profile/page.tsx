@@ -156,6 +156,10 @@ export default async function ProfilePage() {
   }
 
   return (
-    <ProfileScreen initialProfile={profileResult.profile} demoMode={false} />
+    <ProfileScreen
+      initialProfile={profileResult.profile}
+      demoMode={false}
+      userEmail={authResult.userEmail}
+    />
   );
 }

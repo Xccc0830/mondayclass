@@ -12,8 +12,12 @@
 
 2. 複製 `.env.example` 為 `.env.local`，填入 Supabase 專案網址、ANON Key 及本機網站網址。請勿在前端或版本控制中使用 Service Role Key。
 3. 在 Supabase SQL Editor 執行 [`supabase/migrations/202611160001_create_health_profiles.sql`](./supabase/migrations/202611160001_create_health_profiles.sql)，建立帳號角色、健康檔案資料表、註冊時建立預設學員身分的 Trigger 與 RLS 政策。遷移也會為既有 Auth 帳號補上缺少的預設學員身分；沒有 profile row 的已登入帳號則可安全建立自己的健康檔案。
-4. 在 Supabase Authentication 設定允許的重新導向網址，包含本機的 `/auth/callback`。
-5. 執行 `npm run dev`，開啟終端機顯示的本機網址。
+4. 在 Supabase Authentication 設定允許的重新導向網址，包含本機的 `http://localhost:3000/auth/callback`（以及部署網域的 `https://<your-domain>/auth/callback`）。
+5. **啟用 Google 登入（OAuth）**：
+   - 於 [Google Cloud Console](https://console.cloud.google.com/apis/credentials) 建立 OAuth 2.0 用戶端 ID（網頁應用程式），並在「已授權的重新導向 URI」加入 Supabase 提供的回呼網址：`https://<your-project-ref>.supabase.co/auth/v1/callback`。
+   - 於 Supabase Dashboard 前往 **Authentication → Providers → Google**，啟用 Google Provider 並填入 Google Client ID 與 Client Secret。
+   - 首次以 Google 帳號登入時，資料庫 Trigger 會自動建立預設 `student` 角色，登入完成後將導向 `/profile` 並顯示目前登入帳號。
+6. 執行 `npm run dev`，開啟終端機顯示的本機網址。
 
 ## 驗證
 

@@ -10,6 +10,7 @@ const messages: Record<string, string> = {
   "supabase-not-configured": "尚未設定 Supabase，無法完成登入或註冊。",
   "sign-in-failed": "登入失敗，請確認帳號與密碼後重試。",
   "google-sign-in-failed": "Google 登入失敗，請確認 Supabase 的 Google Auth 設定後重試。",
+  "google-auth-cancelled": "已取消 Google 登入，若需登入請再試一次。",
   "auth-failed": "登入驗證失敗，請再試一次。",
   "sign-in-required": "請先登入以查看健康檔案。",
   "invalid-sign-up": "請輸入有效電子郵件及至少 8 個字元的密碼。",
