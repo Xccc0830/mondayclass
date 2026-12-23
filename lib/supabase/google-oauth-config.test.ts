@@ -38,6 +38,10 @@ describe("Supabase Google OAuth 設定與資料庫遷移契約", () => {
     expect(migrationSql).toContain("add column if not exists display_name text");
     expect(migrationSql).toContain("add column if not exists avatar_url text");
     expect(migrationSql).toContain("profiles_avatar_url_http_check");
+    expect(migrationSql).toContain("~* '^https?://'");
+    expect(migrationSql).toContain(
+      "auth_provider = coalesce(v_raw_provider, public.profiles.auth_provider)",
+    );
     expect(migrationSql).toContain("create trigger create_profile_after_signup");
     expect(migrationSql).toContain(
       "create trigger sync_profile_after_auth_user_update",

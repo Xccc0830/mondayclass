@@ -10,7 +10,7 @@ alter table public.profiles
 alter table public.profiles
   drop constraint if exists profiles_avatar_url_http_check,
   add constraint profiles_avatar_url_http_check
-    check (avatar_url is null or avatar_url ~ '^https?://');
+    check (avatar_url is null or avatar_url ~* '^https?://');
 
 alter table public.profiles
   drop constraint if exists profiles_auth_provider_non_empty_check,
@@ -61,19 +61,18 @@ declare
     nullif(btrim(v_user_meta->>'picture'), '')
   );
   v_avatar_url text := case
-    when v_raw_avatar ~ '^https?://' then v_raw_avatar
+    when v_raw_avatar ~* '^https?://' then v_raw_avatar
     else null
   end;
-  v_auth_provider text := coalesce(
-    nullif(btrim(v_app_meta->>'provider'), ''),
-    'email'
-  );
-  v_google_linked boolean := (
+  v_raw_provider text := nullif(btrim(v_app_meta->>'provider'), '');
+  v_auth_provider text := coalesce(v_raw_provider, 'email');
+  v_google_linked boolean := coalesce(
     v_auth_provider = 'google'
     or (
       jsonb_typeof(v_app_meta->'providers') = 'array'
       and (v_app_meta->'providers') ? 'google'
-    )
+    ),
+    false
   );
 begin
   insert into public.profiles (
@@ -99,10 +98,7 @@ begin
     email = coalesce(excluded.email, public.profiles.email),
     display_name = coalesce(excluded.display_name, public.profiles.display_name),
     avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url),
-    auth_provider = coalesce(
-      nullif(btrim(excluded.auth_provider), ''),
-      public.profiles.auth_provider
-    ),
+    auth_provider = coalesce(v_raw_provider, public.profiles.auth_provider),
     google_linked = (public.profiles.google_linked or excluded.google_linked),
     updated_at = now();
 
@@ -155,16 +151,13 @@ with normalized_users as (
         ''
       )
     ) as raw_avatar_url,
-    coalesce(
-      nullif(
-        btrim(
-          (case when jsonb_typeof(u.raw_app_meta_data) = 'object' then u.raw_app_meta_data else '{}'::jsonb end)->>'provider'
-        ),
-        ''
+    nullif(
+      btrim(
+        (case when jsonb_typeof(u.raw_app_meta_data) = 'object' then u.raw_app_meta_data else '{}'::jsonb end)->>'provider'
       ),
-      'email'
-    ) as auth_provider,
-    (
+      ''
+    ) as raw_provider,
+    coalesce(
       coalesce(
         (case when jsonb_typeof(u.raw_app_meta_data) = 'object' then u.raw_app_meta_data else '{}'::jsonb end)->>'provider',
         ''
@@ -176,7 +169,8 @@ with normalized_users as (
         and (
           (case when jsonb_typeof(u.raw_app_meta_data) = 'object' then u.raw_app_meta_data else '{}'::jsonb end)->'providers'
         ) ? 'google'
-      )
+      ),
+      false
     ) as google_linked
   from auth.users u
 )
@@ -194,8 +188,8 @@ select
   'student',
   nu.email,
   nu.display_name,
-  case when nu.raw_avatar_url ~ '^https?://' then nu.raw_avatar_url else null end,
-  nu.auth_provider,
+  case when nu.raw_avatar_url ~* '^https?://' then nu.raw_avatar_url else null end,
+  coalesce(nu.raw_provider, 'email'),
   nu.google_linked
 from normalized_users nu
 on conflict (user_id) do update
@@ -204,7 +198,7 @@ set
   display_name = coalesce(excluded.display_name, public.profiles.display_name),
   avatar_url = coalesce(excluded.avatar_url, public.profiles.avatar_url),
   auth_provider = coalesce(
-    nullif(btrim(excluded.auth_provider), ''),
+    nullif(excluded.auth_provider, 'email'),
     public.profiles.auth_provider
   ),
   google_linked = (public.profiles.google_linked or excluded.google_linked),

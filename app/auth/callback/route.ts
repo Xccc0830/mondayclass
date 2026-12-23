@@ -4,20 +4,46 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/server";
 
-function resolveSafeNextPath(rawNext: string | null): string {
-  if (!rawNext || !rawNext.startsWith("/") || rawNext.startsWith("//")) {
+function readFirstHeaderValue(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const first = value.split(",")[0]?.trim();
+  return first ? first : null;
+}
+
+function resolveSafeNextPath(rawNext: string | null, origin: string): string {
+  if (
+    !rawNext ||
+    !rawNext.startsWith("/") ||
+    rawNext.startsWith("//") ||
+    rawNext.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(rawNext)
+  ) {
     return "/profile";
   }
-  return rawNext;
+
+  try {
+    const resolved = new URL(rawNext, origin);
+    if (resolved.origin !== origin) {
+      return "/profile";
+    }
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return "/profile";
+  }
 }
 
 function resolveCallbackOrigin(request: NextRequest): string {
-  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedHost = readFirstHeaderValue(
+    request.headers.get("x-forwarded-host"),
+  );
   if (forwardedHost && process.env.NODE_ENV !== "development") {
-    const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
+    const forwardedProto =
+      readFirstHeaderValue(request.headers.get("x-forwarded-proto")) ?? "https";
     const candidate = `${forwardedProto}://${forwardedHost}`;
     if (URL.canParse(candidate)) {
-      return candidate;
+      return new URL(candidate).origin;
     }
   }
   return request.nextUrl.origin;
@@ -54,6 +80,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const nextPath = resolveSafeNextPath(request.nextUrl.searchParams.get("next"));
+  const nextPath = resolveSafeNextPath(
+    request.nextUrl.searchParams.get("next"),
+    origin,
+  );
   return NextResponse.redirect(new URL(nextPath, origin));
 }

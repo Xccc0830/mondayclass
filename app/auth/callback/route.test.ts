@@ -139,5 +139,46 @@ describe("GET /auth/callback", () => {
     expect(protocolRelativeNext.headers.get("location")).toBe(
       "http://localhost:3000/profile",
     );
+
+    const backslashNext = await GET(
+      new NextRequest(
+        "http://localhost:3000/auth/callback?code=ok&next=%2F%5Cevil.example.com",
+      ),
+    );
+    expect(backslashNext.headers.get("location")).toBe(
+      "http://localhost:3000/profile",
+    );
+
+    const controlCharNext = await GET(
+      new NextRequest(
+        "http://localhost:3000/auth/callback?code=ok&next=%2Fprofile%0D%0AHeader%3A1",
+      ),
+    );
+    expect(controlCharNext.headers.get("location")).toBe(
+      "http://localhost:3000/profile",
+    );
+  });
+
+  it("正式環境支援逗號分隔的多層反向代理標頭", async () => {
+    const exchangeCodeForSessionMock = vi.fn().mockResolvedValue({
+      error: null,
+    });
+    createSupabaseServerClientMock.mockResolvedValue({
+      auth: { exchangeCodeForSession: exchangeCodeForSessionMock },
+    });
+
+    const response = await GET(
+      new NextRequest("http://127.0.0.1:3000/auth/callback?code=ok", {
+        headers: {
+          "x-forwarded-host": "app.mondayclass.tw, internal.proxy",
+          "x-forwarded-proto": "https, http",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      "https://app.mondayclass.tw/profile",
+    );
   });
 });
