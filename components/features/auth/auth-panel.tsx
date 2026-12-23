@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createBrowserClient } from "@supabase/ssr";
-import { GraduationCap, LogIn, ShieldCheck, UserCog, UserPlus } from "lucide-react";
+import { GraduationCap, LogIn, ShieldCheck, UserCog, UserPlus, Zap } from "lucide-react";
 import { usePlatformStore } from "@/lib/demo/platform-store";
 import type { UserRole } from "@/types/platform";
 
@@ -93,6 +93,55 @@ export function AuthPanel({ initialMessage }: AuthPanelProps) {
     initialMessage ? { ok: false, text: initialMessage } : null,
   );
   const [submitting, setSubmitting] = useState(false);
+  const [shortcutAccounts, setShortcutAccounts] = useState<LocalAccount[]>([]);
+
+  useEffect(() => {
+    const saved = readLocalAccounts();
+    if (saved.length > 0) {
+      // 依「信箱 + 正規化身分」去重，保留最新一筆並清理舊的重複資料
+      const dedupMap = new Map<string, LocalAccount>();
+      for (const acc of saved) {
+        const normalizedRole: UserRole =
+          acc.role === "trainer" || acc.role === "admin" ? acc.role : "student";
+        const normalizedEmail = acc.email.trim().toLowerCase();
+        const key = `${normalizedEmail}::${normalizedRole}`;
+        dedupMap.set(key, {
+          ...acc,
+          email: normalizedEmail,
+          role: normalizedRole,
+        });
+      }
+      const deduped = Array.from(dedupMap.values());
+      if (
+        deduped.length !== saved.length ||
+        saved.some((acc) => !acc.role)
+      ) {
+        saveLocalAccounts(deduped);
+      }
+      setShortcutAccounts(deduped);
+    } else {
+      setShortcutAccounts([
+        {
+          email: "csyuuyaya22@gmail.com",
+          password: "123",
+          role: "student",
+          createdAt: "",
+        },
+        {
+          email: "straykids0801@gmail.com",
+          password: "123",
+          role: "trainer",
+          createdAt: "",
+        },
+        {
+          email: "fjufjufju@gmail.com",
+          password: "123",
+          role: "admin",
+          createdAt: "",
+        },
+      ]);
+    }
+  }, []);
 
   const isValidEmail = (val: string) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
@@ -349,6 +398,33 @@ export function AuthPanel({ initialMessage }: AuthPanelProps) {
             </button>
           )}
         </div>
+
+        {/* 快速登入三個帳號捷徑 */}
+        {shortcutAccounts.length > 0 ? (
+          <div className="mt-6 border-t border-slate-100 pt-5">
+            <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+              <Zap className="h-3.5 w-3.5 text-brand" />
+              快速登入帳號捷徑
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {shortcutAccounts.slice(0, 6).map((acc) => (
+                <button
+                  key={`${acc.email}-${acc.role}`}
+                  type="button"
+                  onClick={() => completeLogin(acc.email, acc.role)}
+                  className="flex flex-col items-start rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-left transition hover:border-brand hover:bg-teal-50/50"
+                >
+                  <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand shadow-sm">
+                    {getRoleLabel(acc.role)}
+                  </span>
+                  <span className="mt-1 w-full truncate text-[11px] font-medium text-ink">
+                    {acc.email}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </section>
     </div>
   );

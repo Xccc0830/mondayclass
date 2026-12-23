@@ -21,6 +21,7 @@ export interface QualificationDocument {
   fileSizeBytes: number;
   uploadedAt: string;
   storagePath: string;
+  previewUrl?: string;
 }
 
 export interface TrainerProfile {

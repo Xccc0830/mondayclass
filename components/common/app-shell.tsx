@@ -128,6 +128,12 @@ const ROLE_PORTAL_CONFIG: Record<
         icon: <ShieldCheck className="h-4 w-4" />,
       },
       {
+        href: "/admin/trainers",
+        label: "教練資料管理",
+        badge: "US-07",
+        icon: <Users className="h-4 w-4" />,
+      },
+      {
         href: "/admin/analytics",
         label: "營運儀表板",
         badge: "US-08",

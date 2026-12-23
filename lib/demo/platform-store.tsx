@@ -129,11 +129,14 @@ interface PlatformStoreContextValue {
     status: QualificationStatus;
     comment: string;
   }) => ActionResult;
+  deleteTrainer: (trainerId: string) => ActionResult;
   resubmitQualificationDoc: (params: {
     trainerId: string;
+    trainerName?: string;
     title: string;
     fileName: string;
     fileSizeBytes: number;
+    previewUrl?: string;
   }) => ActionResult;
 }
 
@@ -804,41 +807,88 @@ export function PlatformStoreProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const deleteTrainer = useCallback((trainerId: string): ActionResult => {
+    setState((prev) => ({
+      ...prev,
+      trainers: prev.trainers.filter((t) => t.id !== trainerId),
+      availabilityRules: prev.availabilityRules.filter(
+        (r) => r.trainerId !== trainerId,
+      ),
+      scheduleExceptions: prev.scheduleExceptions.filter(
+        (e) => e.trainerId !== trainerId,
+      ),
+      relationships: prev.relationships.filter(
+        (rel) => rel.trainerId !== trainerId,
+      ),
+    }));
+    return { ok: true, message: "已刪除該教練資料。" };
+  }, []);
+
   const resubmitQualificationDoc = useCallback(
     (params: {
       trainerId: string;
+      trainerName?: string;
       title: string;
       fileName: string;
       fileSizeBytes: number;
+      previewUrl?: string;
     }): ActionResult => {
       if (!params.title.trim() || !params.fileName.trim()) {
-        return { ok: false, message: "請填寫文件名稱並選擇檔案。" };
+        return { ok: false, message: "請填寫證照名稱並上傳證明檔案。" };
       }
       const nowIso = new Date().toISOString();
-      setState((prev) => ({
-        ...prev,
-        trainers: prev.trainers.map((t) =>
-          t.id === params.trainerId
-            ? {
-                ...t,
-                qualificationStatus: "pending",
+      setState((prev) => {
+        const exists = prev.trainers.some((t) => t.id === params.trainerId);
+        const newDoc = {
+          id: makeId("doc"),
+          title: params.title.trim(),
+          fileName: params.fileName.trim(),
+          fileSizeBytes: params.fileSizeBytes,
+          uploadedAt: nowIso,
+          storagePath: `qualifications/${params.trainerId}/${params.fileName.trim()}`,
+          previewUrl: params.previewUrl,
+        };
+
+        if (!exists) {
+          return {
+            ...prev,
+            trainers: [
+              {
+                id: params.trainerId,
+                userId: params.trainerId,
+                name: params.trainerName?.trim() || "新註冊教練",
+                bio: "個人教練簡介",
+                specialties: ["肌力訓練"],
+                sessionFeeTwd: 1500,
+                sessionDurationMinutes: 60,
                 isPublic: false,
-                documents: [
-                  {
-                    id: makeId("doc"),
-                    title: params.title.trim(),
-                    fileName: params.fileName.trim(),
-                    fileSizeBytes: params.fileSizeBytes,
-                    uploadedAt: nowIso,
-                    storagePath: `qualifications/${t.id}/${params.fileName.trim()}`,
-                  },
-                  ...t.documents,
-                ],
-              }
-            : t,
-        ),
-      }));
-      return { ok: true, message: "已重新提交資格文件，狀態更新為「待審核」，並保留歷次審核紀錄。" };
+                qualificationStatus: "pending",
+                documents: [newDoc],
+                reviewHistory: [],
+              },
+              ...prev.trainers,
+            ],
+          };
+        }
+
+        return {
+          ...prev,
+          trainers: prev.trainers.map((t) =>
+            t.id === params.trainerId
+              ? {
+                  ...t,
+                  qualificationStatus: "pending",
+                  isPublic: false,
+                  documents: [newDoc, ...t.documents],
+                }
+              : t,
+          ),
+        };
+      });
+      return {
+        ok: true,
+        message: "已上傳資格證明文件，狀態更新為「待審核」，管理者已可檢視並審核。",
+      };
     },
     [],
   );
@@ -869,6 +919,7 @@ export function PlatformStoreProvider({ children }: { children: ReactNode }) {
         deleteTrainerFeedback,
         toggleTrainerLike,
         reviewTrainerQualification,
+        deleteTrainer,
         resubmitQualificationDoc,
       }}
     >
