@@ -79,6 +79,9 @@ export async function signInWithGoogle(): Promise<void> {
     provider: "google",
     options: {
       redirectTo: new URL("/auth/callback", siteUrl).toString(),
+      queryParams: {
+        prompt: "select_account",
+      },
     },
   });
 

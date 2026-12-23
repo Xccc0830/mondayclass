@@ -5,7 +5,7 @@ import type { Database } from "@/types/database.types";
 export type AccountRole = Database["public"]["Tables"]["profiles"]["Row"]["role"];
 
 export type StudentAuthResult =
-  | { status: "authorized"; userId: string }
+  | { status: "authorized"; userId: string; userEmail: string | null }
   | { status: "unauthenticated" }
   | { status: "forbidden"; role: AccountRole | null }
   | { status: "schema_unavailable"; error: PostgrestError }
@@ -41,5 +41,9 @@ export async function resolveStudentContext(
     return { status: "forbidden", role: accountProfile?.role ?? null };
   }
 
-  return { status: "authorized", userId: user.id };
+  return {
+    status: "authorized",
+    userId: user.id,
+    userEmail: user.email ?? null,
+  };
 }

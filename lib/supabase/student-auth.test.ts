@@ -5,6 +5,7 @@ import type { Database } from "@/types/database.types";
 
 interface MockOptions {
   userId?: string | null;
+  userEmail?: string | null;
   userError?: Error | null;
   profileRow?: { role: "student" | "trainer" | "admin" } | null;
   profileError?: PostgrestError | null;
@@ -15,7 +16,14 @@ function createMockSupabase(options: MockOptions): SupabaseClient<Database> {
     auth: {
       getUser: async () => ({
         data: {
-          user: options.userId ? { id: options.userId } : null,
+          user: options.userId
+            ? {
+                id: options.userId,
+                ...(options.userEmail !== undefined
+                  ? { email: options.userEmail }
+                  : {}),
+              }
+            : null,
         },
         error: options.userError ?? null,
       }),
@@ -62,15 +70,33 @@ describe("resolveStudentContext", () => {
     expect(withError).toEqual({ status: "unauthenticated" });
   });
 
-  it("角色為 student 時回傳 authorized 與 userId", async () => {
-    const result = await resolveStudentContext(
+  it("角色為 student 時回傳 authorized、userId 與 userEmail", async () => {
+    const withEmail = await resolveStudentContext(
       createMockSupabase({
         userId: "student-1",
+        userEmail: "student@gmail.com",
         profileRow: { role: "student" },
       }),
     );
 
-    expect(result).toEqual({ status: "authorized", userId: "student-1" });
+    expect(withEmail).toEqual({
+      status: "authorized",
+      userId: "student-1",
+      userEmail: "student@gmail.com",
+    });
+
+    const withoutEmail = await resolveStudentContext(
+      createMockSupabase({
+        userId: "student-2",
+        profileRow: { role: "student" },
+      }),
+    );
+
+    expect(withoutEmail).toEqual({
+      status: "authorized",
+      userId: "student-2",
+      userEmail: null,
+    });
   });
 
   it("角色非 student 或缺少 profiles 紀錄時採預設拒絕（forbidden）", async () => {
