@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { signOut } from "@/actions/authActions";
+import { PlatformNav } from "@/components/common/platform-nav";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
 import { findHealthProfileByUserId } from "@/lib/repositories/health-profile";
 import {
@@ -41,6 +42,7 @@ function ProfileScreen({
 }: ProfileScreenProps) {
   return (
     <div>
+      <PlatformNav currentPath="/profile" />
       {demoMode ? (
         <aside
           className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950"
