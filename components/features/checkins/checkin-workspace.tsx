@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent } from "react";
+import {
+  createMealCheckinAction,
+  createWorkoutCheckinAction,
+  deleteMealCheckinAction,
+  deleteWorkoutCheckinAction,
+} from "@/actions/platformActions";
 import {
   calculateDailyNutritionSummary,
   validateMealCheckin,
@@ -8,9 +14,12 @@ import {
   validateWorkoutCheckin,
 } from "@/lib/domain/checkins";
 import type {
+  CheckinFeedbackRecord,
   MealCheckinRecord,
+  NutritionPlanRecord,
   NutritionTarget,
   WorkoutCheckinRecord,
+  WorkoutPlanRecord,
 } from "@/types/platform";
 
 interface CheckinWorkspaceProps {
@@ -20,6 +29,9 @@ interface CheckinWorkspaceProps {
   initialWorkouts: WorkoutCheckinRecord[];
   trainerPlan: NutritionTarget | null;
   personalTarget: NutritionTarget | null;
+  initialFeedbacks?: CheckinFeedbackRecord[];
+  workoutPlans?: WorkoutPlanRecord[];
+  nutritionPlans?: NutritionPlanRecord[];
 }
 
 export function CheckinWorkspace({
@@ -29,11 +41,15 @@ export function CheckinWorkspace({
   initialWorkouts,
   trainerPlan,
   personalTarget,
+  initialFeedbacks = [],
+  workoutPlans = [],
+  nutritionPlans = [],
 }: CheckinWorkspaceProps) {
   const [selectedDate, setSelectedDate] = useState(defaultDate);
   const [meals, setMeals] = useState<MealCheckinRecord[]>(initialMeals);
   const [workouts, setWorkouts] =
     useState<WorkoutCheckinRecord[]>(initialWorkouts);
+  const [isPending, startTransition] = useTransition();
 
   const [mealName, setMealName] = useState("");
   const [calories, setCalories] = useState("");
@@ -57,9 +73,29 @@ export function CheckinWorkspace({
   const dailyWorkouts = workouts.filter(
     (item) => item.recordDate === selectedDate,
   );
+  const dailyWorkoutPlans = workoutPlans.filter(
+    (plan) => plan.scheduledDate === selectedDate,
+  );
+
+  // 若當日有對應有效日期的教練營養計畫，優先採用之（AC-02-2）
+  const activeNutritionPlanForDate =
+    nutritionPlans.find((plan) => plan.effectiveDate === selectedDate) ?? null;
+  const effectiveTrainerPlan: NutritionTarget | null = activeNutritionPlanForDate
+    ? {
+        calories: activeNutritionPlanForDate.dailyCalorieTarget,
+        carbohydrateG: activeNutritionPlanForDate.carbTargetG,
+        proteinG: activeNutritionPlanForDate.proteinTargetG,
+        fatG: activeNutritionPlanForDate.fatTargetG,
+      }
+    : demoMode
+      ? trainerPlan
+      : nutritionPlans.length > 0
+        ? trainerPlan
+        : null;
+
   const summary = calculateDailyNutritionSummary(
     dailyMeals,
-    trainerPlan,
+    effectiveTrainerPlan,
     personalTarget,
   );
 
@@ -84,21 +120,68 @@ export function CheckinWorkspace({
       return;
     }
 
-    const newRecord: MealCheckinRecord = {
-      id: `meal-${Date.now()}`,
-      studentId: "demo-student",
-      ...validation.value,
-      photoName: photoFile?.name ?? null,
-    };
-    setMeals((prev) => [newRecord, ...prev]);
-    setMealErrors({});
-    setMealName("");
-    setCalories("");
-    setCarbohydrateG("");
-    setProteinG("");
-    setFatG("");
-    setPhotoFile(null);
-    setMealNotice("已新增飲食打卡紀錄。");
+    if (demoMode) {
+      const newRecord: MealCheckinRecord = {
+        id: `meal-${Date.now()}`,
+        studentId: "demo-student",
+        ...validation.value,
+        photoName: photoFile?.name ?? null,
+      };
+      setMeals((prev) => [newRecord, ...prev]);
+      setMealErrors({});
+      setMealName("");
+      setCalories("");
+      setCarbohydrateG("");
+      setProteinG("");
+      setFatG("");
+      setPhotoFile(null);
+      setMealNotice("已新增飲食打卡紀錄。");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.set("mealName", mealName);
+    formData.set("recordDate", selectedDate);
+    formData.set("calories", calories);
+    formData.set("carbohydrateG", carbohydrateG);
+    formData.set("proteinG", proteinG);
+    formData.set("fatG", fatG);
+    if (photoFile) {
+      formData.set("photo", photoFile);
+    }
+
+    startTransition(async () => {
+      const res = await createMealCheckinAction(formData);
+      if (!res.success || !res.data) {
+        setMealErrors(res.errors ?? { form: res.message });
+        return;
+      }
+      setMeals((prev) => [res.data!, ...prev]);
+      setMealErrors({});
+      setMealName("");
+      setCalories("");
+      setCarbohydrateG("");
+      setProteinG("");
+      setFatG("");
+      setPhotoFile(null);
+      setMealNotice(res.message);
+    });
+  }
+
+  function handleDeleteMeal(id: string) {
+    if (demoMode) {
+      setMeals((prev) => prev.filter((m) => m.id !== id));
+      return;
+    }
+    startTransition(async () => {
+      const res = await deleteMealCheckinAction(id);
+      if (res.success) {
+        setMeals((prev) => prev.filter((m) => m.id !== id));
+        setMealNotice(res.message);
+      } else {
+        setMealErrors({ form: res.message });
+      }
+    });
   }
 
   function handleWorkoutSubmit(event: FormEvent<HTMLFormElement>) {
@@ -118,17 +201,56 @@ export function CheckinWorkspace({
       return;
     }
 
-    const newRecord: WorkoutCheckinRecord = {
-      id: `workout-${Date.now()}`,
-      studentId: "demo-student",
-      ...validation.value,
-    };
-    setWorkouts((prev) => [newRecord, ...prev]);
-    setWorkoutErrors({});
-    setExerciseName("");
-    setDurationMinutes("");
-    setNotes("");
-    setWorkoutNotice("已新增運動打卡紀錄。");
+    if (demoMode) {
+      const newRecord: WorkoutCheckinRecord = {
+        id: `workout-${Date.now()}`,
+        studentId: "demo-student",
+        ...validation.value,
+      };
+      setWorkouts((prev) => [newRecord, ...prev]);
+      setWorkoutErrors({});
+      setExerciseName("");
+      setDurationMinutes("");
+      setNotes("");
+      setWorkoutNotice("已新增運動打卡紀錄。");
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await createWorkoutCheckinAction({
+        exerciseName,
+        recordDate: selectedDate,
+        startedAt,
+        durationMinutes,
+        notes,
+      });
+      if (!res.success || !res.data) {
+        setWorkoutErrors(res.errors ?? { form: res.message });
+        return;
+      }
+      setWorkouts((prev) => [res.data!, ...prev]);
+      setWorkoutErrors({});
+      setExerciseName("");
+      setDurationMinutes("");
+      setNotes("");
+      setWorkoutNotice(res.message);
+    });
+  }
+
+  function handleDeleteWorkout(id: string) {
+    if (demoMode) {
+      setWorkouts((prev) => prev.filter((w) => w.id !== id));
+      return;
+    }
+    startTransition(async () => {
+      const res = await deleteWorkoutCheckinAction(id);
+      if (res.success) {
+        setWorkouts((prev) => prev.filter((w) => w.id !== id));
+        setWorkoutNotice(res.message);
+      } else {
+        setWorkoutErrors({ form: res.message });
+      }
+    });
   }
 
   const summaryItems = [
@@ -184,6 +306,34 @@ export function CheckinWorkspace({
           ))}
         </div>
       </section>
+
+      {dailyWorkoutPlans.length > 0 ? (
+        <section className="rounded-2xl border border-teal-200 bg-teal-50/50 p-6 shadow-sm">
+          <h2 className="text-base font-bold text-brand">
+            教練已發布訓練課表（{selectedDate}）
+          </h2>
+          <div className="mt-3 space-y-3">
+            {dailyWorkoutPlans.map((plan) => (
+              <div
+                key={plan.id}
+                className="rounded-xl border border-teal-200 bg-white p-4"
+              >
+                <p className="font-semibold text-ink">{plan.title}</p>
+                <ul className="mt-2 space-y-1 text-sm text-muted">
+                  {plan.exercises.map((ex, idx) => (
+                    <li key={`${ex.name}-${idx}`}>
+                      • {ex.name}：{ex.sets} 組 × {ex.reps} 下
+                      {ex.suggestedWeightKg
+                        ? `（建議 ${ex.suggestedWeightKg} kg）`
+                        : ""}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -291,6 +441,11 @@ export function CheckinWorkspace({
               ) : null}
             </label>
 
+            {mealErrors.form ? (
+              <p className="rounded-lg bg-red-50 p-2.5 text-sm text-red-700" role="alert">
+                {mealErrors.form}
+              </p>
+            ) : null}
             {mealNotice ? (
               <p className="rounded-lg bg-teal-50 p-2.5 text-sm text-brand" role="status">
                 {mealNotice}
@@ -299,36 +454,60 @@ export function CheckinWorkspace({
 
             <button
               type="submit"
-              className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+              disabled={isPending}
+              className="w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
             >
               儲存飲食紀錄
             </button>
           </form>
 
           <ul className="mt-5 space-y-2">
-            {dailyMeals.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              >
-                <div>
-                  <p className="font-semibold text-ink">{item.mealName}</p>
-                  <p className="text-xs text-muted">
-                    {item.calories} kcal · 碳 {item.carbohydrateG}g · 蛋{" "}
-                    {item.proteinG}g · 脂 {item.fatG}g
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMeals((prev) => prev.filter((m) => m.id !== item.id))
-                  }
-                  className="text-xs font-medium text-red-700 hover:underline"
+            {dailyMeals.map((item) => {
+              const itemFeedbacks = initialFeedbacks.filter(
+                (fb) => fb.checkinType === "meal" && fb.checkinId === item.id,
+              );
+              return (
+                <li
+                  key={item.id}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
-                  刪除
-                </button>
-              </li>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-ink">
+                        {item.mealName}
+                        {item.photoName ? (
+                          <span className="ml-2 text-xs font-normal text-brand">
+                            📷 {item.photoName}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {item.calories} kcal · 碳 {item.carbohydrateG}g · 蛋{" "}
+                        {item.proteinG}g · 脂 {item.fatG}g
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleDeleteMeal(item.id)}
+                      className="text-xs font-medium text-red-700 hover:underline disabled:opacity-50"
+                    >
+                      刪除
+                    </button>
+                  </div>
+                  {itemFeedbacks.map((fb) => (
+                    <p
+                      key={fb.id}
+                      className="mt-2 rounded bg-teal-50 px-2.5 py-1.5 text-xs text-ink"
+                    >
+                      <strong className="text-brand">教練回饋：</strong>
+                      {fb.comment}
+                      {fb.liked ? " 👍" : ""}
+                    </p>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
 
@@ -386,6 +565,11 @@ export function CheckinWorkspace({
               />
             </label>
 
+            {workoutErrors.form ? (
+              <p className="rounded-lg bg-red-50 p-2.5 text-sm text-red-700" role="alert">
+                {workoutErrors.form}
+              </p>
+            ) : null}
             {workoutNotice ? (
               <p className="rounded-lg bg-teal-50 p-2.5 text-sm text-brand" role="status">
                 {workoutNotice}
@@ -394,36 +578,53 @@ export function CheckinWorkspace({
 
             <button
               type="submit"
-              className="w-full rounded-lg border border-brand px-4 py-2.5 text-sm font-semibold text-brand hover:bg-teal-50"
+              disabled={isPending}
+              className="w-full rounded-lg border border-brand px-4 py-2.5 text-sm font-semibold text-brand hover:bg-teal-50 disabled:opacity-60"
             >
               儲存運動紀錄
             </button>
           </form>
 
           <ul className="mt-5 space-y-2">
-            {dailyWorkouts.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              >
-                <div>
-                  <p className="font-semibold text-ink">{item.exerciseName}</p>
-                  <p className="text-xs text-muted">
-                    {item.startedAt} · {item.durationMinutes} 分鐘
-                    {item.notes ? ` · ${item.notes}` : ""}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setWorkouts((prev) => prev.filter((w) => w.id !== item.id))
-                  }
-                  className="text-xs font-medium text-red-700 hover:underline"
+            {dailyWorkouts.map((item) => {
+              const itemFeedbacks = initialFeedbacks.filter(
+                (fb) => fb.checkinType === "workout" && fb.checkinId === item.id,
+              );
+              return (
+                <li
+                  key={item.id}
+                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
-                  刪除
-                </button>
-              </li>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-ink">{item.exerciseName}</p>
+                      <p className="text-xs text-muted">
+                        {item.startedAt} · {item.durationMinutes} 分鐘
+                        {item.notes ? ` · ${item.notes}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleDeleteWorkout(item.id)}
+                      className="text-xs font-medium text-red-700 hover:underline disabled:opacity-50"
+                    >
+                      刪除
+                    </button>
+                  </div>
+                  {itemFeedbacks.map((fb) => (
+                    <p
+                      key={fb.id}
+                      className="mt-2 rounded bg-teal-50 px-2.5 py-1.5 text-xs text-ink"
+                    >
+                      <strong className="text-brand">教練回饋：</strong>
+                      {fb.comment}
+                      {fb.liked ? " 👍" : ""}
+                    </p>
+                  ))}
+                </li>
+              );
+            })}
           </ul>
         </section>
       </div>

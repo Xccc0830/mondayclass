@@ -28,6 +28,7 @@ export interface MealCheckinRecord {
   proteinG: number;
   fatG: number;
   photoName?: string | null;
+  photoPath?: string | null;
 }
 
 export interface WorkoutCheckinRecord {
@@ -166,6 +167,25 @@ export interface PaymentTransactionRecord {
   commissionRateSnapshot: number;
   paidAt: string;
   refundedAt: string | null;
+}
+
+export interface CoachedStudentSummary {
+  studentId: string;
+  displayName: string;
+  email: string | null;
+  latestCheckinDate: string | null;
+  latestCheckinType: "meal" | "workout" | null;
+  unreadCount: number;
+}
+
+export interface TrainerCheckinItem {
+  id: string;
+  studentId: string;
+  studentName: string;
+  checkinType: "meal" | "workout";
+  recordDate: string;
+  title: string;
+  detail: string;
 }
 
 export interface ActionResult<T = void> {
