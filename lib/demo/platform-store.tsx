@@ -146,6 +146,14 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function readCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
+}
+
 export function PlatformStoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PlatformDemoState>(INITIAL_DEMO_STATE);
   const [currentRole, setCurrentRole] = useState<UserRole>("student");
@@ -162,6 +170,31 @@ export function PlatformStoreProvider({ children }: { children: ReactNode }) {
           setState(parsed);
         }
       }
+
+      const googleEmail = readCookie("mc_google_email");
+      const googleRole = readCookie("mc_google_role") as UserRole | null;
+      const googleName = readCookie("mc_google_name");
+      if (googleEmail) {
+        const resolvedRole: UserRole =
+          googleRole === "trainer" || googleRole === "admin"
+            ? googleRole
+            : "student";
+        setCurrentRole(resolvedRole);
+        setCurrentUserEmail(googleEmail);
+        window.localStorage.setItem("mondayclass:current-role:v1", resolvedRole);
+        window.localStorage.setItem("mondayclass:current-user:v1", googleEmail);
+        document.cookie = "mc_demo_session=1; path=/; max-age=86400; SameSite=Lax";
+        document.cookie = "mc_google_email=; path=/; max-age=0; SameSite=Lax";
+        document.cookie = "mc_google_role=; path=/; max-age=0; SameSite=Lax";
+        document.cookie = "mc_google_name=; path=/; max-age=0; SameSite=Lax";
+        const names = readAccountNames();
+        const ownName =
+          names[getAccountKey(googleEmail, resolvedRole)] || googleName;
+        setCurrentDisplayName(ownName || googleEmail.split("@")[0] || "會員");
+        setHydrated(true);
+        return;
+      }
+
       const savedRole = window.localStorage.getItem("mondayclass:current-role:v1") as UserRole | null;
       const activeRole: UserRole =
         savedRole === "student" || savedRole === "trainer" || savedRole === "admin"
