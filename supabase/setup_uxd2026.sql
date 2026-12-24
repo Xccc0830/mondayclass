@@ -26,6 +26,21 @@ begin
 end;
 $$;
 
+do $$
+declare r record;
+begin
+  for r in
+    select t.tgname
+    from pg_trigger t
+    join pg_proc p on p.oid = t.tgfoid
+    where t.tgrelid = 'auth.users'::regclass
+      and p.proname = 'handle_new_user'
+  loop
+    execute format('drop trigger if exists %I on auth.users', r.tgname);
+  end loop;
+end
+$$;
+
 drop trigger if exists create_profile_after_signup on auth.users;
 create trigger create_profile_after_signup
   after insert on auth.users
