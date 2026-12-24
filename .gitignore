@@ -16,14 +16,9 @@
 /test-results/
 /playwright/.cache/
 
-# local environment
-.env
-.env.*
-!.env.example
 
-# Supabase CLI
-supabase/.branches
-supabase/.temp
+
+
 
 # TypeScript
 *.tsbuildinfo
