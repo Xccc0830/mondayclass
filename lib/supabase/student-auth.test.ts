@@ -3,12 +3,25 @@ import { describe, expect, it } from "vitest";
 import { resolveStudentContext } from "@/lib/supabase/student-auth";
 import type { Database } from "@/types/database.types";
 
+interface MockProfileRow {
+  role: "student" | "trainer" | "admin";
+  email?: string | null;
+  display_name?: string | null;
+  avatar_url?: string | null;
+  auth_provider?: string | null;
+  google_linked?: boolean | null;
+}
+
 interface MockOptions {
   userId?: string | null;
   userEmail?: string | null;
+  userMetadata?: Record<string, unknown>;
+  appMetadata?: Record<string, unknown>;
   userError?: Error | null;
-  profileRow?: { role: "student" | "trainer" | "admin" } | null;
+  profileRow?: MockProfileRow | null;
   profileError?: PostgrestError | null;
+  fallbackProfileRow?: { role: "student" | "trainer" | "admin" } | null;
+  fallbackProfileError?: PostgrestError | null;
 }
 
 function createMockSupabase(options: MockOptions): SupabaseClient<Database> {
@@ -22,6 +35,8 @@ function createMockSupabase(options: MockOptions): SupabaseClient<Database> {
                 ...(options.userEmail !== undefined
                   ? { email: options.userEmail }
                   : {}),
+                user_metadata: options.userMetadata ?? {},
+                app_metadata: options.appMetadata ?? {},
               }
             : null,
         },
@@ -29,12 +44,20 @@ function createMockSupabase(options: MockOptions): SupabaseClient<Database> {
       }),
     },
     from: () => ({
-      select: () => ({
+      select: (columns: string) => ({
         eq: () => ({
-          maybeSingle: async () => ({
-            data: options.profileRow ?? null,
-            error: options.profileError ?? null,
-          }),
+          maybeSingle: async () => {
+            if (columns === "role" && (options.fallbackProfileRow !== undefined || options.fallbackProfileError !== undefined)) {
+              return {
+                data: options.fallbackProfileRow ?? null,
+                error: options.fallbackProfileError ?? null,
+              };
+            }
+            return {
+              data: options.profileRow ?? null,
+              error: options.profileError ?? null,
+            };
+          },
         }),
       }),
     }),
@@ -70,32 +93,101 @@ describe("resolveStudentContext", () => {
     expect(withError).toEqual({ status: "unauthenticated" });
   });
 
-  it("角色為 student 時回傳 authorized、userId 與 userEmail", async () => {
-    const withEmail = await resolveStudentContext(
+  it("角色為 student 時回傳 authorized、帳號信箱與 Google OAuth 同步資料", async () => {
+    const googleStudent = await resolveStudentContext(
       createMockSupabase({
-        userId: "student-1",
-        userEmail: "student@gmail.com",
-        profileRow: { role: "student" },
+        userId: "student-google",
+        userEmail: "auth@gmail.com",
+        profileRow: {
+          role: "student",
+          email: "profile@gmail.com",
+          display_name: "王小明",
+          avatar_url: "https://lh3.googleusercontent.com/a/student",
+          auth_provider: "google",
+          google_linked: true,
+        },
       }),
     );
 
-    expect(withEmail).toEqual({
+    expect(googleStudent).toEqual({
       status: "authorized",
-      userId: "student-1",
-      userEmail: "student@gmail.com",
+      userId: "student-google",
+      userEmail: "profile@gmail.com",
+      displayName: "王小明",
+      avatarUrl: "https://lh3.googleusercontent.com/a/student",
+      isGoogleLinked: true,
     });
 
-    const withoutEmail = await resolveStudentContext(
+    const plainStudent = await resolveStudentContext(
       createMockSupabase({
         userId: "student-2",
         profileRow: { role: "student" },
       }),
     );
 
-    expect(withoutEmail).toEqual({
+    expect(plainStudent).toEqual({
       status: "authorized",
       userId: "student-2",
       userEmail: null,
+      displayName: null,
+      avatarUrl: null,
+      isGoogleLinked: false,
+    });
+  });
+
+  it("當資料庫尚未套用 Google OAuth 擴充欄位遷移時自動回退查詢 role 並讀取 Auth metadata", async () => {
+    const result = await resolveStudentContext(
+      createMockSupabase({
+        userId: "student-legacy-db",
+        userEmail: "legacy@gmail.com",
+        userMetadata: {
+          name: "舊結構學員",
+          picture: "https://lh3.googleusercontent.com/a/legacy",
+        },
+        appMetadata: {
+          provider: "email",
+          providers: ["email", "google"],
+        },
+        profileError: createPostgrestError(
+          "42703",
+          "column profiles.display_name does not exist",
+        ),
+        fallbackProfileRow: { role: "student" },
+      }),
+    );
+
+    expect(result).toEqual({
+      status: "authorized",
+      userId: "student-legacy-db",
+      userEmail: "legacy@gmail.com",
+      displayName: "舊結構學員",
+      avatarUrl: "https://lh3.googleusercontent.com/a/legacy",
+      isGoogleLinked: true,
+    });
+  });
+
+  it("過濾非 http(s) 的不安全頭像網址", async () => {
+    const result = await resolveStudentContext(
+      createMockSupabase({
+        userId: "student-safe",
+        userMetadata: {
+          avatar_url: "javascript:alert(1)",
+        },
+        profileRow: {
+          role: "student",
+          avatar_url: "data:text/html,<script>alert(1)</script>",
+          google_linked: true,
+        },
+      }),
+    );
+
+    expect(result).toEqual({
+      status: "authorized",
+      userId: "student-safe",
+      userEmail: null,
+      displayName: null,
+      avatarUrl: null,
+      isGoogleLinked: true,
     });
   });
 

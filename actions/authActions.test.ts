@@ -110,11 +110,11 @@ describe("authActions", () => {
       });
     });
 
-    it("缺少 origin 標頭時可回退使用 x-forwarded-host 與 NEXT_PUBLIC_SITE_URL", async () => {
+    it("缺少 origin 標頭時可回退使用 x-forwarded-host（含多層代理逗號清單）與 NEXT_PUBLIC_SITE_URL", async () => {
       headersMock.mockResolvedValue(
         new Headers({
-          "x-forwarded-host": "preview.mondayclass.dev",
-          "x-forwarded-proto": "https",
+          "x-forwarded-host": "preview.mondayclass.dev, internal.proxy",
+          "x-forwarded-proto": "https, http",
         }),
       );
       const signInWithOAuthMock = vi.fn().mockResolvedValue({

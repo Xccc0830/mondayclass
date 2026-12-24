@@ -34,12 +34,24 @@ export interface Database {
         Row: {
           user_id: string;
           role: "student" | "trainer" | "admin";
+          email: string | null;
+          display_name: string | null;
+          avatar_url: string | null;
+          auth_provider: string;
+          google_linked: boolean;
           created_at: string;
+          updated_at: string;
         };
         Insert: {
           user_id: string;
-          role: "student" | "trainer" | "admin";
+          role?: "student" | "trainer" | "admin";
+          email?: string | null;
+          display_name?: string | null;
+          avatar_url?: string | null;
+          auth_provider?: string;
+          google_linked?: boolean;
           created_at?: string;
+          updated_at?: string;
         };
         Update: never;
         Relationships: [];

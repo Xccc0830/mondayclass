@@ -21,6 +21,10 @@
 .env.*
 !.env.example
 
+# Supabase CLI
+supabase/.branches
+supabase/.temp
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

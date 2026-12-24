@@ -1,0 +1,112 @@
+#:schema https://supabase.com/schemas/config/v1.json
+
+# MondayClass Supabase CLI 與 Auth（含 Google OAuth）設定檔
+# 官方設定參考：https://supabase.com/docs/guides/local-development/cli/config
+project_id = "mondayclass"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[api.tls]
+enabled = false
+
+[db]
+port = 54322
+shadow_port = 54320
+health_timeout = "2m"
+major_version = 17
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+api_url = "http://127.0.0.1"
+
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+# 網站預設基礎網址（供 OAuth 與信件驗證回呼白名單使用）
+site_url = "http://localhost:3000"
+# 允許在完成 Google OAuth 或信箱驗證後導回的應用程式回呼網址清單
+additional_redirect_urls = [
+  "http://localhost:3000/auth/callback",
+  "http://127.0.0.1:3000/auth/callback",
+  "http://localhost:3100/auth/callback",
+  "http://127.0.0.1:3100/auth/callback",
+]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+minimum_password_length = 8
+password_requirements = ""
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = false
+max_frequency = "1s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.sms]
+enabled = false
+enable_confirmations = false
+template = "您的驗證碼為 {{ .Code }}"
+max_frequency = "5s"
+
+# Google OAuth 2.0 / OIDC 外部身分提供者設定
+# 請於專案根目錄 .env 或 .env.local 設定：
+#   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID
+#   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET
+# 切勿將真實 Client Secret 提交至版本控制。
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+redirect_uri = ""
+url = ""
+skip_nonce_check = false
+email_optional = false
+
+# 若要透過 Supabase GitHub 整合或 `npx supabase config push` 自動同步正式環境 Auth 設定，
+# 請先於雲端專案設定 Secrets（`npx supabase secrets set`），再取消下方註解並確認 project_id：
+# [remotes.production]
+# project_id = "upvldcgnrqgzrmfkpjfh"
+#
+# [remotes.production.auth.external.google]
+# enabled = true
+# client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+# secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+# skip_nonce_check = false

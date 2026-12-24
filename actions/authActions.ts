@@ -16,6 +16,14 @@ function readCredential(formData: FormData, key: string): string {
   return key === "password" ? value : value.trim();
 }
 
+function readFirstHeaderValue(value: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const first = value.split(",")[0]?.trim();
+  return first ? first : null;
+}
+
 async function resolveSiteUrl(): Promise<string | null> {
   const headerStore = await headers();
   const origin = headerStore.get("origin");
@@ -23,9 +31,12 @@ async function resolveSiteUrl(): Promise<string | null> {
     return origin;
   }
 
-  const forwardedHost = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const forwardedHost = readFirstHeaderValue(
+    headerStore.get("x-forwarded-host") ?? headerStore.get("host"),
+  );
   if (forwardedHost) {
-    const proto = headerStore.get("x-forwarded-proto") ?? "http";
+    const proto =
+      readFirstHeaderValue(headerStore.get("x-forwarded-proto")) ?? "http";
     const candidate = `${proto}://${forwardedHost}`;
     if (URL.canParse(candidate)) {
       return candidate;
