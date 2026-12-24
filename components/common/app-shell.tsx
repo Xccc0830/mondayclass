@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { createBrowserClient } from "@supabase/ssr";
 import {
   Activity,
   BarChart3,
@@ -256,7 +257,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
+                    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+                    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+                    if (url && key) {
+                      const supabase = createBrowserClient(url, key);
+                      await supabase.auth.signOut().catch(() => null);
+                    }
                     setSessionUser(null, "student");
                     router.push("/login");
                   }}

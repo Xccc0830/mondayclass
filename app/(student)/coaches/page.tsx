@@ -21,12 +21,13 @@ import {
 import { filterPublicApprovedTrainers } from "@/lib/domain/qualification";
 
 const UPCOMING_DATES = [
-  "2026-12-23",
   "2026-12-24",
   "2026-12-25",
   "2026-12-26",
   "2026-12-27",
   "2026-12-28",
+  "2026-12-29",
+  "2026-12-30",
 ];
 
 const STATUS_LABELS: Record<string, string> = {
@@ -58,8 +59,25 @@ export default function CoachesPage() {
   const [rescheduleSlotIso, setRescheduleSlotIso] = useState("");
 
   const visibleTrainers = useMemo(
-    () => filterPublicApprovedTrainers(state.trainers, specialtyFilter),
-    [state.trainers, specialtyFilter],
+    () =>
+      filterPublicApprovedTrainers(state.trainers, specialtyFilter).filter(
+        (trainer) =>
+          computeAvailableSlots({
+            trainerId: trainer.id,
+            dates: UPCOMING_DATES,
+            sessionDurationMinutes: trainer.sessionDurationMinutes,
+            rules: state.availabilityRules,
+            exceptions: state.scheduleExceptions,
+            bookings: state.bookings,
+          }).length > 0,
+      ),
+    [
+      state.trainers,
+      specialtyFilter,
+      state.availabilityRules,
+      state.scheduleExceptions,
+      state.bookings,
+    ],
   );
 
   const selectedTrainer = useMemo(

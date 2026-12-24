@@ -162,7 +162,7 @@ export function HealthProfileForm({
   }, [actionState.errors]);
 
   useEffect(() => {
-    if (!demoMode) {
+    if (!demoMode && initialProfile) {
       return;
     }
 
@@ -173,13 +173,15 @@ export function HealthProfileForm({
       const saved = readDemoProfile(raw);
       if (saved.success && saved.profile) {
         setValues(initialFormValues(saved.profile));
-      } else if (!saved.success) {
+      } else if (demoMode && !saved.success) {
         setDemoMessage("本機暫存資料格式無效，已載入空白表單。");
       }
     } catch {
-      setDemoMessage("無法讀取本機暫存資料，請確認瀏覽器儲存空間權限。");
+      if (demoMode) {
+        setDemoMessage("無法讀取本機暫存資料，請確認瀏覽器儲存空間權限。");
+      }
     }
-  }, [demoMode]);
+  }, [demoMode, initialProfile]);
 
   const calculation = useMemo(
     () => calculateTdee(toCalculationInput(values)),

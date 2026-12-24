@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createBrowserClient } from "@supabase/ssr";
 import { INITIAL_DEMO_STATE, type PlatformDemoState } from "@/lib/demo/seed";
 import {
   PLATFORM_CURRENCY,
@@ -209,6 +210,30 @@ export function PlatformStoreProvider({ children }: { children: ReactNode }) {
         const names = readAccountNames();
         const ownName = names[getAccountKey(savedEmail, activeRole)];
         setCurrentDisplayName(ownName || savedEmail.split("@")[0] || "會員");
+      } else {
+        // 若 localStorage 無紀錄，檢查 Supabase Auth 是否已登入
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        if (url && key) {
+          const supabase = createBrowserClient(url, key);
+          void supabase.auth.getUser().then(({ data }) => {
+            const supaEmail = data.user?.email;
+            if (supaEmail) {
+              setCurrentUserEmail(supaEmail);
+              setCurrentRole(activeRole);
+              window.localStorage.setItem("mondayclass:current-user:v1", supaEmail);
+              document.cookie = "mc_demo_session=1; path=/; max-age=86400; SameSite=Lax";
+              const names = readAccountNames();
+              const metaName =
+                typeof data.user?.user_metadata?.full_name === "string"
+                  ? data.user.user_metadata.full_name
+                  : "";
+              const ownName =
+                names[getAccountKey(supaEmail, activeRole)] || metaName;
+              setCurrentDisplayName(ownName || supaEmail.split("@")[0] || "會員");
+            }
+          });
+        }
       }
     } catch {
       // ignore corrupted storage

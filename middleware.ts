@@ -45,24 +45,25 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
   const hasDemoSession = request.cookies.get("mc_demo_session")?.value === "1";
   const isLoginPage = request.nextUrl.pathname === "/login";
   const isAuthCallback = request.nextUrl.pathname === "/auth/callback";
-  if (!user && !hasDemoSession && !isLoginPage && !isAuthCallback) {
+
+  if (hasDemoSession) {
+    return response;
+  }
+
+  let user = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    user = null;
+  }
+
+  if (!user && !isLoginPage && !isAuthCallback) {
     const redirectResponse = NextResponse.redirect(
       new URL("/login?message=sign-in-required", request.url),
-    );
-    for (const cookie of response.cookies.getAll()) {
-      redirectResponse.cookies.set(cookie);
-    }
-    return redirectResponse;
-  }
-  if (user && isLoginPage) {
-    const redirectResponse = NextResponse.redirect(
-      new URL("/profile", request.url),
     );
     for (const cookie of response.cookies.getAll()) {
       redirectResponse.cookies.set(cookie);

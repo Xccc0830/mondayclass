@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
@@ -61,14 +60,6 @@ function ProfileScreen({
             填寫身體資料以查看每日消耗熱量估算，並設定個人每日目標。
           </p>
         </div>
-        {!demoMode && !isSignedInSession ? (
-          <Link
-            href="/login"
-            className="text-sm font-medium text-brand underline underline-offset-4"
-          >
-            帳號登入
-          </Link>
-        ) : null}
       </header>
       <HealthProfileForm initialProfile={initialProfile} demoMode={demoMode} />
     </div>

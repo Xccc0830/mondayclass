@@ -96,21 +96,6 @@ export function AuthPanel({ initialMessage }: AuthPanelProps) {
   const [shortcutAccounts, setShortcutAccounts] = useState<LocalAccount[]>([]);
 
   useEffect(() => {
-    try {
-      if (!window.localStorage.getItem("mondayclass:accounts-cleared-v2")) {
-        window.localStorage.removeItem(LOCAL_ACCOUNTS_KEY);
-        window.localStorage.removeItem("mondayclass:current-user:v1");
-        window.localStorage.removeItem("mondayclass:current-role:v1");
-        window.localStorage.removeItem("mondayclass:account-names:v1");
-        document.cookie = "mc_demo_session=; path=/; max-age=0; SameSite=Lax";
-        window.localStorage.setItem("mondayclass:accounts-cleared-v2", "1");
-        setShortcutAccounts([]);
-        return;
-      }
-    } catch {
-      // ignore
-    }
-
     const saved = readLocalAccounts();
     if (saved.length > 0) {
       // 依「信箱 + 正規化身分」去重，保留最新一筆並清理舊的重複資料
