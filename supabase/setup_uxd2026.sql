@@ -6,6 +6,7 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "使用者只能讀取自己的帳號角色" on public.profiles;
 create policy "使用者只能讀取自己的帳號角色"
   on public.profiles for select
   to authenticated
@@ -25,6 +26,7 @@ begin
 end;
 $$;
 
+drop trigger if exists create_profile_after_signup on auth.users;
 create trigger create_profile_after_signup
   after insert on auth.users
   for each row
@@ -63,16 +65,19 @@ create table if not exists public.health_profiles (
 
 alter table public.health_profiles enable row level security;
 
+drop policy if exists "學員只能讀取自己的健康檔案" on public.health_profiles;
 create policy "學員只能讀取自己的健康檔案"
   on public.health_profiles for select
   to authenticated
   using (auth.uid() = user_id);
 
+drop policy if exists "學員只能建立自己的健康檔案" on public.health_profiles;
 create policy "學員只能建立自己的健康檔案"
   on public.health_profiles for insert
   to authenticated
   with check (auth.uid() = user_id);
 
+drop policy if exists "學員只能更新自己的健康檔案" on public.health_profiles;
 create policy "學員只能更新自己的健康檔案"
   on public.health_profiles for update
   to authenticated
@@ -90,6 +95,7 @@ begin
 end;
 $$;
 
+drop trigger if exists set_health_profiles_updated_at on public.health_profiles;
 create trigger set_health_profiles_updated_at
   before update on public.health_profiles
   for each row
