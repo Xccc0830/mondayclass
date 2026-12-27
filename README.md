@@ -2,6 +2,8 @@
 
 健身教練平台，使用 Next.js App Router、TypeScript Strict、Tailwind CSS 與 Supabase SSR。
 
+在 VS Code 中，根目錄設定檔收合於 `package.json` 下，點開左側箭頭即可查看；產生的建置、套件及測試結果目錄則不顯示。這只改變檔案總管顯示方式，不會移動或刪除檔案。複製、移動或刪除收合的 `package.json` 前，請先展開並確認選取範圍，以免連同底下檔案一起操作。
+
 ## 驗收時快速找檔案
 
 專案依照「頁面 → 元件 → 資料處理 → 資料庫」分層，以下連結可直接開啟對應檔案。

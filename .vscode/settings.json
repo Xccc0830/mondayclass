@@ -1,0 +1,14 @@
+{
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": ".env.local, .eslintignore, .eslintrc.json, .gitignore, next-env.d.ts, next.config.ts, package-lock.json, playwright.config.ts, postcss.config.mjs, tailwind.config.ts, tsconfig.json, tsconfig.tsbuildinfo, vitest.config.mts"
+  },
+  "files.exclude": {
+    "**/.next": true,
+    "**/node_modules": true,
+    "**/test-results": true,
+    "**/playwright-report": true,
+    "**/coverage": true
+  }
+}
