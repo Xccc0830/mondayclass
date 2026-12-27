@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import {
   createBookingAction,
   requestBookingChangeAction,
-} from "@/actions/platformActions";
+} from "@/actions/platform/platformActions";
 import {
   formatBookingDateTime,
   isSlotAvailableForBooking,

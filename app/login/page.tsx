@@ -1,4 +1,4 @@
-import { signIn, signInWithGoogle, signUp } from "@/actions/authActions";
+import { signIn, signInWithGoogle, signUp } from "@/actions/auth/authActions";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
 interface LoginPageProps {

@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: () => createSupabaseServerClientMock(),
 }));
 
-import { saveHealthProfile } from "@/actions/profileActions";
+import { saveHealthProfile } from "@/actions/profile/profileActions";
 
 function buildValidFormData(): FormData {
   const formData = new FormData();

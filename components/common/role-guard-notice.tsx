@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { signOut } from "@/actions/authActions";
+import { signOut } from "@/actions/auth/authActions";
 import { PlatformNav } from "@/components/common/platform-nav";
 import type { AccountRole } from "@/lib/supabase/role-auth";
 

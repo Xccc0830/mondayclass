@@ -18,41 +18,36 @@
 
 ```text
 ├── app/
-│   ├── (auth)/                     # 登入、註冊與身分驗證
+│   ├── login/、auth/               # 登入、註冊與身分驗證回呼
 │   ├── (student)/                  # 學員健康檔案、打卡、教練瀏覽、預約
 │   ├── (trainer)/                  # 教練學員、課表與營養計畫、排程、回饋
 │   ├── (admin)/                    # 資格審核、平台營運儀表板
-│   ├── api/                        # Webhook 等需使用 Route Handler 的端點
+│   ├── e2e-test/                   # 端到端測試專用頁面
 │   ├── layout.tsx
 │   └── page.tsx
 ├── actions/                        # 按領域拆分的 Server Actions
-│   ├── profileActions.ts
-│   ├── checkinActions.ts
-│   ├── bookingActions.ts
-│   ├── planActions.ts
-│   ├── scheduleActions.ts
-│   └── reviewActions.ts
+│   ├── auth/                       # 登入、註冊與登出
+│   ├── profile/                    # 健康檔案
+│   └── platform/                   # 打卡、預約、教練與管理者操作
 ├── components/
-│   ├── ui/                         # 共用基礎元件
-│   ├── common/                     # 全站版型元件
+│   ├── common/                     # 全站導覽與共用介面
 │   └── features/                   # 按 profile、checkins、booking 等領域拆分
 ├── lib/
-│   ├── supabase/                   # Browser、Server、Middleware Clients
+│   ├── supabase/                   # Supabase 客戶端與身分角色驗證
 │   ├── domain/                     # 無 UI 的計算與領域規則（如 BMR、TDEE）
-│   └── analytics/                  # 儀表板指標查詢與日期區間處理
+│   └── repositories/               # 資料存取
 ├── middleware.ts                   # 工作階段更新與路由初步驗證
-├── types/
-│   ├── database.types.ts           # Supabase CLI 產生的資料庫型別
-│   └── index.ts
+├── types/                          # 資料庫與功能型別
 ├── supabase/
 │   ├── migrations/                 # Schema、RLS、索引與資料庫函式
 │   └── seed.sql
-├── .env.example
+├── e2e/                            # 端到端測試
+├── docs/                           # 架構、需求與驗收文件
 ├── package.json
 └── tsconfig.json
 ```
 
-以上是建議的職責邊界，不要求尚未實作的路由或檔案先行存在。功能頁面預設採用 Server Component；互動表單與日曆等必要區域才使用 Client Component。
+功能頁面預設採用 Server Component；互動表單與日曆等必要區域才使用 Client Component。
 
 ## 3. 領域模組與資料模型
 

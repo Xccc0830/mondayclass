@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { transitionVerificationApplicationAction } from "@/actions/platformActions";
+import { transitionVerificationApplicationAction } from "@/actions/platform/platformActions";
 import {
   canAdminTransitionReviewStatus,
   reviewStatusLabels,

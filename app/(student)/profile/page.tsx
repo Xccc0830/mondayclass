@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { signOut } from "@/actions/authActions";
+import { signOut } from "@/actions/auth/authActions";
 import { PlatformNav } from "@/components/common/platform-nav";
 import { HealthProfileForm } from "@/components/features/profile/health-profile-form";
 import { findHealthProfileByUserId } from "@/lib/repositories/health-profile";

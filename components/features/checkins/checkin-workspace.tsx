@@ -6,7 +6,7 @@ import {
   createWorkoutCheckinAction,
   deleteMealCheckinAction,
   deleteWorkoutCheckinAction,
-} from "@/actions/platformActions";
+} from "@/actions/platform/platformActions";
 import {
   calculateDailyNutritionSummary,
   validateMealCheckin,

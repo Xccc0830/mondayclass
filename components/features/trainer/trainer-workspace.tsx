@@ -10,7 +10,7 @@ import {
   publishWorkoutPlanAction,
   resubmitVerificationApplicationAction,
   toggleFeedbackLikeAction,
-} from "@/actions/platformActions";
+} from "@/actions/platform/platformActions";
 import {
   canApproveReschedule,
   formatBookingDateTime,

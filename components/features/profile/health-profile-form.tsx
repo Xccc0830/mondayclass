@@ -7,7 +7,7 @@ import {
   demoProfileStorageKey,
   readDemoProfile,
 } from "@/lib/domain/demo-profile";
-import { saveHealthProfile } from "@/actions/profileActions";
+import { saveHealthProfile } from "@/actions/profile/profileActions";
 import {
   validateProfileForm,
   type ProfileErrors,

@@ -10,10 +10,10 @@
 
 | 角色 | 負責組員 | 評量核心 | 目前專案工作成果與佐證路徑 |
 | :--- | :--- | :--- | :--- |
-| **1. 產品與規格設計師**<br>*(Product & Spec Owner)* | `[組員 1 / GitHub ID]` | 需求轉化精準度、模組邊界劃分、範疇控制（MVP） | - 撰寫並維護 [USERSTORY.md](../USERSTORY.md)，涵蓋學員（US-01～03）、教練（US-04～06）、管理者（US-07～08）共 8 項 User Story。<br>- 全數統一為 **Given-When-Then** 格式，且每項均含正常路徑與至少 2 個異常／邊界情境（數值邊界、必填缺漏、格式錯誤、重複預約、權限不足等）。<br>- MVP 第一階段聚焦 US-01 垂直閉環交付，避免功能蔓延。 |
-| **2. 脈絡架構與合約守門員**<br>*(Context & Contract Architect)* | `[組員 2 / GitHub ID]` | 知識庫治理、全域約束、跨領域介面合約（Contract-First） | - 制定 [.github/copilot-instructions.md](../.github/copilot-instructions.md) 與 [ARCHITECTURE.md](../ARCHITECTURE.md)，規範 Next.js App Router、TypeScript Strict（嚴禁 `any`）、繁體中文用語與 Supabase SSR／RLS 安全原則。<br>- 定義資料表與型別合約：[202611160001_create_health_profiles.sql](../supabase/migrations/202611160001_create_health_profiles.sql)、[types/database.types.ts](../types/database.types.ts)、[types/profile.ts](../types/profile.ts)、[types/profile-action.ts](../types/profile-action.ts)。 |
-| **3. 領域全端協作者 A（學員端）**<br>*(Domain Full-Stack Orchestrator - Domain A)* | `[組員 3 / GitHub ID]` | 學員業務模組垂直貫穿交付（UI → Server Action → DB）與邊界防禦 | - 完成 **US-01 健康檔案與目標設定**垂直閉環：<br>  - 前端頁面與互動表單：[app/(student)/profile/](../app/(student)/profile/)、[components/features/profile/](../components/features/profile/)。<br>  - 領域驗證與 BMR/TDEE 計算：[lib/domain/profile-validation.ts](../lib/domain/profile-validation.ts)、[lib/domain/energy.ts](../lib/domain/energy.ts)。<br>  - 後端 Server Action 與權限檢查：[actions/profileActions.ts](../actions/profileActions.ts)、[middleware.ts](../middleware.ts)。<br>  - 單元測試覆蓋所有數值邊界、缺漏與權限防禦。 |
-| **4. 領域全端協作者 B（教練／管理端）**<br>*(Domain Full-Stack Orchestrator - Domain B)* | `[組員 4 / GitHub ID]` | 教練／管理者模組合約對接、認證與共用基礎建設 | - 完成登入認證流程與回呼處理：[app/login/page.tsx](../app/login/page.tsx)、[actions/authActions.ts](../actions/authActions.ts)、[app/auth/callback/](../app/auth/callback/)。<br>- 建置 Supabase SSR Client 與資料表狀態防護（防止權限／資料庫錯誤被誤判降級）：[lib/supabase/server.ts](../lib/supabase/server.ts)、[lib/supabase/schema-status.ts](../lib/supabase/schema-status.ts) 及 [lib/supabase/schema-status.test.ts](../lib/supabase/schema-status.test.ts)。<br>- 下一迭代承接 US-04～US-08 垂直交付。 |
+| **1. 產品與規格設計師**<br>*(Product & Spec Owner)* | `[組員 1 / GitHub ID]` | 需求轉化精準度、模組邊界劃分、範疇控制（MVP） | - 撰寫並維護 [USERSTORY.md](./USERSTORY.md)，涵蓋學員（US-01～03）、教練（US-04～06）、管理者（US-07～08）共 8 項 User Story。<br>- 全數統一為 **Given-When-Then** 格式，且每項均含正常路徑與至少 2 個異常／邊界情境（數值邊界、必填缺漏、格式錯誤、重複預約、權限不足等）。<br>- MVP 第一階段聚焦 US-01 垂直閉環交付，避免功能蔓延。 |
+| **2. 脈絡架構與合約守門員**<br>*(Context & Contract Architect)* | `[組員 2 / GitHub ID]` | 知識庫治理、全域約束、跨領域介面合約（Contract-First） | - 制定 [.github/copilot-instructions.md](../.github/copilot-instructions.md) 與 [ARCHITECTURE.md](./ARCHITECTURE.md)，規範 Next.js App Router、TypeScript Strict（嚴禁 `any`）、繁體中文用語與 Supabase SSR／RLS 安全原則。<br>- 定義資料表與型別合約：[202611160001_create_health_profiles.sql](../supabase/migrations/202611160001_create_health_profiles.sql)、[types/database.types.ts](../types/database.types.ts)、[types/profile.ts](../types/profile.ts)、[types/profile-action.ts](../types/profile-action.ts)。 |
+| **3. 領域全端協作者 A（學員端）**<br>*(Domain Full-Stack Orchestrator - Domain A)* | `[組員 3 / GitHub ID]` | 學員業務模組垂直貫穿交付（UI → Server Action → DB）與邊界防禦 | - 完成 **US-01 健康檔案與目標設定**垂直閉環：<br>  - 前端頁面與互動表單：[app/(student)/profile/](<../app/(student)/profile/>)、[components/features/profile/](../components/features/profile/)。<br>  - 領域驗證與 BMR/TDEE 計算：[lib/domain/profile-validation.ts](../lib/domain/profile-validation.ts)、[lib/domain/energy.ts](../lib/domain/energy.ts)。<br>  - 後端 Server Action 與權限檢查：[actions/profile/profileActions.ts](../actions/profile/profileActions.ts)、[middleware.ts](../middleware.ts)。<br>  - 單元測試覆蓋所有數值邊界、缺漏與權限防禦。 |
+| **4. 領域全端協作者 B（教練／管理端）**<br>*(Domain Full-Stack Orchestrator - Domain B)* | `[組員 4 / GitHub ID]` | 教練／管理者模組合約對接、認證與共用基礎建設 | - 完成登入認證流程與回呼處理：[app/login/page.tsx](../app/login/page.tsx)、[actions/auth/authActions.ts](../actions/auth/authActions.ts)、[app/auth/callback/](../app/auth/callback/)。<br>- 建置 Supabase SSR Client 與資料表狀態防護（防止權限／資料庫錯誤被誤判降級）：[lib/supabase/server.ts](../lib/supabase/server.ts)、[lib/supabase/schema-status.ts](../lib/supabase/schema-status.ts) 及 [lib/supabase/schema-status.test.ts](../lib/supabase/schema-status.test.ts)。<br>- 下一迭代承接 US-04～US-08 垂直交付。 |
 | **5. 系統整合與體驗防禦者**<br>*(Integration & UX Guardian)* | `[組員 5 / GitHub ID]` | PR 四關審查、設計系統一致、E2E 與 CI 自動化把關 | - 建立 GitHub Actions CI 流水線（`lint`、`typecheck`、`test`、`build`、`test:e2e`）：[.github/workflows/ci.yml](../.github/workflows/ci.yml)。<br>- 建立四關審查 PR 範本：[.github/pull_request_template.md](../.github/pull_request_template.md)。<br>- 建立 Playwright E2E 測試與獨立測試路由：[e2e/profile.spec.ts](../e2e/profile.spec.ts)、[playwright.config.ts](../playwright.config.ts)、[app/e2e-test/profile/](../app/e2e-test/profile/)。<br>- 執行「去假斷言」審查，將 [lib/domain/energy.test.ts](../lib/domain/energy.test.ts) 的 `.not.toBeNull()` 強化為精確四捨五入數值斷言。 |
 
 ---
@@ -36,7 +36,7 @@
 | **AC-01-10** | 5 種活動係數 TDEE 計算與端點精確值 | `energy.test.ts`: `calculateTdee`（5 係數 + 端點精確值 `543` / `7538`） | `e2e/profile.spec.ts`: `有效輸入會即時顯示四捨五入的 BMR 與 TDEE` |
 | **AC-01-11** | 必要資料缺漏或無效時不顯示推測值並列出欄位 | `energy.test.ts`: 缺漏與多欄位無效案例 | `e2e/profile.spec.ts`: `未填寫必填欄位時阻止儲存並列出待填資料` |
 | **AC-01-12** | 未設定每日目標顯示「未設定」，不以 TDEE 代替 | `profile-validation.test.ts`: `未設定每日目標維持未設定，不以 TDEE 回填` | `e2e/profile.spec.ts`: `顯示健康資料單位與未設定的每日目標` |
-| **AC-01-13** | 未登入、非學員權限不足與資料庫寫入防禦 | `actions/profileActions.test.ts`: 驗證失敗、未登入、非學員權限不足、DB 失敗、成功寫入 + `revalidatePath` | `e2e/profile.spec.ts`: `展示模式可暫存健康檔案並於同一分頁重新載入`、`未設定 Supabase 時正式健康檔案頁自動進入展示模式` |
+| **AC-01-13** | 未登入、非學員權限不足與資料庫寫入防禦 | `actions/profile/profileActions.test.ts`: 驗證失敗、未登入、非學員權限不足、DB 失敗、成功寫入 + `revalidatePath` | `e2e/profile.spec.ts`: `展示模式可暫存健康檔案並於同一分頁重新載入`、`未設定 Supabase 時正式健康檔案頁自動進入展示模式` |
 
 ---
 
@@ -49,7 +49,7 @@
 #### 2. 測試腳本對齊度審查
 - [x] 每個測試案例均明確對應一條驗收條件 (無多餘或遺漏)。
 - [x] 單元測試已覆蓋邊界值與例外拋出（含 Server Action 權限與錯誤處理）。
-- [x] E2E / 整合測試已驗證端到端操作流程與資料狀態變化（註：CI 無外部 Supabase 憑證時，E2E 透過獨立 `/e2e-test/profile` 驗證前端互動與暫存狀態，資料庫寫入與權限鏈路則由 `actions/profileActions.test.ts` 與 Supabase Migration RLS 驗證）。
+- [x] E2E / 整合測試已驗證端到端操作流程與資料狀態變化（註：CI 無外部 Supabase 憑證時，E2E 透過獨立 `/e2e-test/profile` 驗證前端互動與暫存狀態，資料庫寫入與權限鏈路則由 `actions/profile/profileActions.test.ts` 與 Supabase Migration RLS 驗證）。
 - [x] 經人工檢查，無「虛無斷言 (`assert is not None` / `.not.toBeNull()`)」或「循環論證測試」。
 
 #### 3. 測試執行真實性

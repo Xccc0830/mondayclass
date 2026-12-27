@@ -31,7 +31,7 @@ import {
   signInWithGoogle,
   signOut,
   signUp,
-} from "@/actions/authActions";
+} from "@/actions/auth/authActions";
 
 async function expectRedirect(
   action: () => Promise<void>,

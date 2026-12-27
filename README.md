@@ -8,8 +8,8 @@
 
 | 老師可能詢問的功能 | 頁面入口 | 主要介面或處理程式 |
 | --- | --- | --- |
-| 登入、註冊與 Google 登入 | [登入頁](./app/login/page.tsx)、[登入回呼](./app/auth/callback/route.ts) | [認證操作](./actions/authActions.ts) |
-| 學員健康檔案 | [健康檔案頁](<./app/(student)/profile/page.tsx>) | [健康檔案表單](./components/features/profile/health-profile-form.tsx)、[檔案儲存](./actions/profileActions.ts) |
+| 登入、註冊與 Google 登入 | [登入頁](./app/login/page.tsx)、[登入回呼](./app/auth/callback/route.ts) | [認證操作](./actions/auth/authActions.ts) |
+| 學員健康檔案 | [健康檔案頁](<./app/(student)/profile/page.tsx>) | [健康檔案表單](./components/features/profile/health-profile-form.tsx)、[檔案儲存](./actions/profile/profileActions.ts) |
 | 飲食與運動打卡 | [每日打卡頁](<./app/(student)/checkins/page.tsx>) | [打卡介面](./components/features/checkins/checkin-workspace.tsx) |
 | 瀏覽與預約教練 | [教練預約頁](<./app/(student)/trainers/page.tsx>) | [預約介面](./components/features/booking/trainer-booking-workspace.tsx) |
 | 教練課表、營養計畫與學員回饋 | [教練工作台頁](<./app/(trainer)/trainer/page.tsx>) | [教練工作台介面](./components/features/trainer/trainer-workspace.tsx) |
@@ -22,16 +22,16 @@
 | --- | --- |
 | [app/](./app/) | 網站頁面與路由；`(student)`、`(trainer)`、`(admin)` 是路由分組，括號名稱不會出現在網址中。 |
 | [components/](./components/) | 可重用的導覽與各功能的操作介面。 |
-| [actions/](./actions/) | Server Actions，例如登入、儲存健康檔案與平台操作。 |
+| [actions/](./actions/) | 依 `auth/` 認證、`profile/` 健康檔案及 `platform/` 平台功能分組的 Server Actions。 |
 | [lib/domain/](./lib/domain/) | 表單驗證、數值計算、業務規則與展示資料。 |
 | [lib/repositories/](./lib/repositories/) | 健康檔案及平台功能的資料讀取與儲存。 |
 | [lib/supabase/](./lib/supabase/) | Supabase 連線、使用者身分與角色權限判斷。 |
 | [supabase/migrations/](./supabase/migrations/) | 資料表、觸發器及資料列層級安全性（RLS）的資料庫遷移。 |
 | [types/](./types/) | TypeScript 與資料庫資料型別。 |
 | [e2e/](./e2e/) | 瀏覽器端到端測試；單元測試以 `*.test.ts` 放在對應程式附近。 |
-| [docs/](./docs/) | 同儕檢核及分工文件。 |
+| [docs/](./docs/) | 使用者故事、系統架構、同儕檢核及分工文件。 |
 
-驗收時也可從 [middleware.ts](./middleware.ts) 說明登入狀態與頁面導向，從 [角色驗證](./lib/supabase/role-auth.ts) 說明角色檢查，從 [平台資料操作](./actions/platformActions.ts) 與 [資料存取](./lib/repositories/platform.ts) 說明資料如何寫入及讀取。
+驗收時也可從 [middleware.ts](./middleware.ts) 說明登入狀態與頁面導向，從 [角色驗證](./lib/supabase/role-auth.ts) 說明角色檢查，從 [平台資料操作](./actions/platform/platformActions.ts) 與 [資料存取](./lib/repositories/platform.ts) 說明資料如何寫入及讀取。
 
 ## 本機啟動
 
@@ -75,7 +75,7 @@ E2E 測試會以開發模式啟動專用測試頁，不需要 Supabase 帳號；
 
 ## 同儕檢核與專案文件
 
-- [使用者故事與 Given-When-Then 驗收條件 (`USERSTORY.md`)](./USERSTORY.md)
-- [系統架構與工程規範 (`ARCHITECTURE.md`)](./ARCHITECTURE.md)
+- [使用者故事與 Given-When-Then 驗收條件 (`USERSTORY.md`)](./docs/USERSTORY.md)
+- [系統架構與工程規範 (`ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)
 - [五人分工成果與四關同儕檢核報告 (`docs/PEER_REVIEW_REPORT.md`)](./docs/PEER_REVIEW_REPORT.md)
 
