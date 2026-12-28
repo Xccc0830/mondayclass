@@ -146,6 +146,13 @@ export default async function ProfilePage() {
   }
 
   if (authResult.status === "forbidden") {
+    if (authResult.role === "trainer") {
+      redirect("/trainer");
+    }
+    if (authResult.role === "admin") {
+      redirect("/admin/reviews");
+    }
+
     return (
       <section
         className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
